@@ -94,7 +94,7 @@ def print_time_summary(
     remain = time_out - reference_time
     print(title)
     print(f"  Time Now: {reference_time.time()}")
-    print(f"  Work Duration: {to_hm(work_duration)}")
+    print(f"  Work Duration (without breaks): {to_hm(work_duration)}")
     print(f"  Time Left: {to_hm(remain)}")
 
 
