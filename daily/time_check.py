@@ -46,6 +46,11 @@ def parse_args() -> argparse.Namespace:
         nargs="?",
         help="Optional time away in HH:MM-HH:MM format",
     )
+    parser.add_argument(
+        "end_time",
+        nargs="?",
+        help="Optional end time in HH:MM format",
+    )
     args = parser.parse_args()
 
     try:
@@ -68,10 +73,37 @@ def parse_args() -> argparse.Namespace:
                 "HH:MM-HH:MM format"
             )
 
+    if args.end_time is not None:
+        try:
+            args.end_time = parse_clock(args.end_time)
+        except ValueError:
+            parser.error("End time must be a valid time in HH:MM format")
+
     return args
 
 
-def calc(hour: int, minutes: int, away_duration: timedelta) -> None:
+def print_time_summary(
+    title: str,
+    reference_time: datetime,
+    time_in: datetime,
+    time_out: datetime,
+    away_duration: timedelta,
+) -> None:
+    """Print work duration and remaining time relative to a reference time."""
+    work_duration = reference_time - time_in - away_duration
+    remain = time_out - reference_time
+    print(title)
+    print(f"  Time Now: {reference_time.time()}")
+    print(f"  Work Duration: {to_hm(work_duration)}")
+    print(f"  Time Left: {to_hm(remain)}")
+
+
+def calc(
+    hour: int,
+    minutes: int,
+    away_duration: timedelta,
+    end_time: time | None = None,
+) -> None:
     time_in = datetime.combine(date.today(), time(hour, minutes))
     time_out = time_in + timedelta(hours=8, minutes=47) + away_duration
     time_now = datetime.now()
@@ -81,18 +113,24 @@ def calc(hour: int, minutes: int, away_duration: timedelta) -> None:
         print(f"Time Away from Office: {to_hm(away_duration)}")
     print(f"Punch Out by: {time_out.time()}")
     print("")
-    print(f"Time Now: {time_now.time()}")
+    print_time_summary("Current Time", time_now, time_in, time_out, away_duration)
 
-    work_duration = time_now - time_in - away_duration
-    print(f"Work Duration: {to_hm(work_duration)}")
-
-    remain = time_out - time_now
-    print(f"Time Left: {to_hm(remain)}")
+    if end_time is not None:
+        specified_end = datetime.combine(date.today(), end_time)
+        print("")
+        print_time_summary(
+            "Specified End Time", specified_end, time_in, time_out, away_duration
+        )
 
 
 def main() -> None:
     args = parse_args()
-    calc(args.start_time.hour, args.start_time.minute, args.away_duration)
+    calc(
+        args.start_time.hour,
+        args.start_time.minute,
+        args.away_duration,
+        args.end_time,
+    )
 
 
 if __name__ == "__main__":
